@@ -19,14 +19,31 @@ for host in "${BLOCKED_HOSTS[@]}"; do
   fi
 done
 
-mkdir -p \
-  /home/discorduser/.config/discord \
-  /home/discorduser/.local/share \
-  /home/discorduser/.cache \
-  /tmp/runtime-discorduser
+VOL_DIR="/home/discorduser/.config/discord"
+PERSIST_DIR="${VOL_DIR}/persist"
+RUNTIME_HOME="/tmp/discord-home"
+RUNTIME_CFG="${RUNTIME_HOME}/.config/discord"
+
+mkdir -p "$VOL_DIR" "$PERSIST_DIR" /tmp/runtime-discorduser
 chmod 700 /tmp/runtime-discorduser
 
-SETTINGS_FILE="/home/discorduser/.config/discord/settings.json"
+find "$VOL_DIR" -mindepth 1 -maxdepth 1 \
+  ! -name "persist" \
+  ! -name "lost+found" \
+  -exec rm -rf {} +
+
+mkdir -p \
+  "${PERSIST_DIR}/Local Storage" \
+  "${PERSIST_DIR}/Session Storage" \
+  "${PERSIST_DIR}/Network"
+
+rm -rf "$RUNTIME_HOME"
+mkdir -p \
+  "$RUNTIME_CFG" \
+  "${RUNTIME_HOME}/.local/share" \
+  "${RUNTIME_HOME}/.cache"
+
+SETTINGS_FILE="${PERSIST_DIR}/settings.json"
 python3 - "$SETTINGS_FILE" <<'PYEOF'
 import json
 import os
@@ -57,7 +74,20 @@ with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2)
 PYEOF
 
-chown -R discorduser:discorduser /home/discorduser /tmp/runtime-discorduser
+for f in "settings.json" "Local State" "Preferences"; do
+  if [ -s "${PERSIST_DIR}/${f}" ]; then
+    cp -f "${PERSIST_DIR}/${f}" "${RUNTIME_CFG}/${f}"
+  fi
+done
+
+for d in "Local Storage" "Session Storage" "Network"; do
+  ln -sfn "${PERSIST_DIR}/${d}" "${RUNTIME_CFG}/${d}"
+done
+
+chown -R discorduser:discorduser /home/discorduser "$RUNTIME_HOME" /tmp/runtime-discorduser
+
+echo "[Disk] Filesystem space before launch:"
+df -h / "$VOL_DIR" || true
 
 if [ -n "$VNC_PASSWORD" ]; then
   VNC_PW="$VNC_PASSWORD"
