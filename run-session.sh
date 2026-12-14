@@ -16,7 +16,7 @@ sleep 1
 
 (
   while true; do
-    xterm -T "StreamTarget" -geometry 26x11+0+0 -bg black -fg white -e "python3 /app/animate.py" || true
+    xterm -T "StreamTarget" -geometry 22x9+0+0 -bg black -fg white -e "python3 /app/animate.py" || true
     sleep 2
   done
 ) &
@@ -52,7 +52,7 @@ sleep 1
       --disable-smooth-scrolling \
       --disable-features=HardwareMediaKeyHandling,MediaSessionService,SpareRendererForSitePerProcess \
       --host-resolver-rules="MAP cdn.discordapp.com ~NOTFOUND, MAP media.discordapp.net ~NOTFOUND, MAP images-ext-1.discordapp.net ~NOTFOUND, MAP images-ext-2.discordapp.net ~NOTFOUND, MAP *.tenor.com ~NOTFOUND, MAP *.giphy.com ~NOTFOUND" \
-      --js-flags="--max-old-space-size=320" \
+      --js-flags="--max-old-space-size=256" \
       "${EXTRA_ARGS[@]}" || true
     sleep 3
   done
