@@ -1,12 +1,15 @@
 #!/bin/bash
 
 export DISPLAY=:99
-export HOME=/home/discorduser
-export XDG_CONFIG_HOME=/home/discorduser/.config
-export XDG_DATA_HOME=/home/discorduser/.local/share
-export XDG_CACHE_HOME=/home/discorduser/.cache
+export HOME=/tmp/discord-home
+export XDG_CONFIG_HOME=/tmp/discord-home/.config
+export XDG_DATA_HOME=/tmp/discord-home/.local/share
+export XDG_CACHE_HOME=/tmp/discord-home/.cache
 export XDG_RUNTIME_DIR=/tmp/runtime-discorduser
 export MALLOC_ARENA_MAX=2
+
+RUNTIME_CFG="/tmp/discord-home/.config/discord"
+PERSIST_DIR="/home/discorduser/.config/discord/persist"
 
 eval "$(dbus-launch --sh-syntax)"
 
@@ -26,8 +29,19 @@ sleep 1
 
 (
   while true; do
-    xterm -T "StreamTarget" -geometry 22x9+0+0 -bg black -fg white -e "python3 /app/animate.py" || true
+    xterm -T "StreamTarget" -fa "DejaVu Sans Mono" -fs 10 -geometry 22x9+0+0 -bg black -fg white -e "python3 /app/animate.py" || true
     sleep 2
+  done
+) &
+
+(
+  while true; do
+    sleep 30
+    for f in "settings.json" "Local State" "Preferences"; do
+      if [ -s "${RUNTIME_CFG}/${f}" ]; then
+        cp -f "${RUNTIME_CFG}/${f}" "${PERSIST_DIR}/${f}" 2>/dev/null || true
+      fi
+    done
   done
 ) &
 
@@ -36,19 +50,19 @@ MAX_HEAP_MB="${DISCORD_MAX_HEAP_MB:-256}"
 (
   while true; do
     rm -f \
-      /home/discorduser/.config/discord/SingletonLock \
-      /home/discorduser/.config/discord/SingletonSocket \
-      /home/discorduser/.config/discord/SingletonCookie
+      "${RUNTIME_CFG}/SingletonLock" \
+      "${RUNTIME_CFG}/SingletonSocket" \
+      "${RUNTIME_CFG}/SingletonCookie"
 
     rm -rf \
-      "/home/discorduser/.config/discord/Cache/"* \
-      "/home/discorduser/.config/discord/Code Cache/"* \
-      "/home/discorduser/.config/discord/GPUCache/"* \
-      "/home/discorduser/.config/discord/DawnGraphiteCache/"* \
-      "/home/discorduser/.config/discord/DawnWebGPUCache/"* \
-      "/home/discorduser/.config/discord/Service Worker/CacheStorage/"* \
-      "/home/discorduser/.config/discord/Crashpad/"* \
-      "/home/discorduser/.config/discord/logs/"* 2>/dev/null || true
+      "${RUNTIME_CFG}/Cache/"* \
+      "${RUNTIME_CFG}/Code Cache/"* \
+      "${RUNTIME_CFG}/GPUCache/"* \
+      "${RUNTIME_CFG}/DawnGraphiteCache/"* \
+      "${RUNTIME_CFG}/DawnWebGPUCache/"* \
+      "${RUNTIME_CFG}/Service Worker/CacheStorage/"* \
+      "${RUNTIME_CFG}/Crashpad/"* \
+      "${RUNTIME_CFG}/logs/"* 2>/dev/null || true
 
     EXTRA_ARGS=()
     if [ "${DISABLE_ALL_IMG:-0}" = "1" ]; then
