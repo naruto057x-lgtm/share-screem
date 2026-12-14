@@ -32,10 +32,10 @@ if [ ! -f "$SETTINGS_FILE" ]; then
   "enableHardwareAcceleration": false,
   "OPEN_ON_STARTUP": false,
   "WINDOW_BOUNDS": {
-    "x": 180,
+    "x": 240,
     "y": 0,
-    "width": 620,
-    "height": 600
+    "width": 1020,
+    "height": 700
   }
 }
 EOF
@@ -56,7 +56,7 @@ x11vnc -storepasswd "$VNC_PW" /tmp/vncpass
 chmod 600 /tmp/vncpass
 
 rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
-Xvfb :99 -screen 0 800x600x16 -ac -nolisten tcp &
+Xvfb :99 -screen 0 1280x720x16 -ac -nolisten tcp &
 
 for i in $(seq 1 20); do
   if [ -S /tmp/.X11-unix/X99 ]; then
