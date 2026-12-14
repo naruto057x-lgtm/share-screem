@@ -19,27 +19,43 @@ for host in "${BLOCKED_HOSTS[@]}"; do
   fi
 done
 
-mkdir -p /home/discorduser/.config/discord /tmp/runtime-discorduser
+mkdir -p \
+  /home/discorduser/.config/discord \
+  /home/discorduser/.local/share \
+  /home/discorduser/.cache \
+  /tmp/runtime-discorduser
 chmod 700 /tmp/runtime-discorduser
 
 SETTINGS_FILE="/home/discorduser/.config/discord/settings.json"
-if [ ! -f "$SETTINGS_FILE" ]; then
-  cat > "$SETTINGS_FILE" <<'EOF'
-{
-  "IS_MAXIMIZED": false,
-  "IS_MINIMIZED": false,
-  "SKIP_HOST_UPDATE": true,
-  "enableHardwareAcceleration": false,
-  "OPEN_ON_STARTUP": false,
-  "WINDOW_BOUNDS": {
+python3 - "$SETTINGS_FILE" <<'PYEOF'
+import json
+import os
+import sys
+
+path = sys.argv[1]
+data = {}
+if os.path.exists(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        data = {}
+
+data["IS_MAXIMIZED"] = False
+data["IS_MINIMIZED"] = False
+data["SKIP_HOST_UPDATE"] = True
+data["enableHardwareAcceleration"] = False
+data["OPEN_ON_STARTUP"] = False
+data["WINDOW_BOUNDS"] = {
     "x": 240,
     "y": 0,
     "width": 1020,
-    "height": 700
-  }
+    "height": 700,
 }
-EOF
-fi
+
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
+PYEOF
 
 chown -R discorduser:discorduser /home/discorduser /tmp/runtime-discorduser
 
@@ -68,7 +84,7 @@ done
 x11vnc -display :99 -localhost -forever -shared -rfbport 5900 -rfbauth /tmp/vncpass -noxdamage &
 sleep 1
 
-su -s /bin/bash discorduser -c "DISABLE_ALL_IMG='${DISABLE_ALL_IMG:-0}' /app/run-session.sh" &
+su -s /bin/bash discorduser -c "DISABLE_ALL_IMG='${DISABLE_ALL_IMG:-0}' DISCORD_MAX_HEAP_MB='${DISCORD_MAX_HEAP_MB:-256}' /app/run-session.sh" &
 
 NOVNC_PORT="${PORT:-6080}"
 echo "[noVNC] Ready on port ${NOVNC_PORT}"
